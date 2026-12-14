@@ -1,0 +1,44 @@
+GÖRSEL ATÖLYESİ — NASIL AÇILIR
+================================
+
+Bu pakette iki kullanım yolu var:
+
+--------------------------------------------------------------------
+1) EN KOLAY: Tek dosya (tarayıcıda açar)
+--------------------------------------------------------------------
+"Gorsel-Atolyesi.html" dosyasına çift tıkla. Bitti.
+- Tüm klasik özellikler (netleştirme, arka plan silme, dolgu,
+  vektöre çevirme) internetsiz çalışır.
+- AI özellikleri (arka plan sil / tamamla / büyüt) İLK kullanımda
+  internet ister (modelleri indirir), sonrasında tarayıcı
+  önbelleğinden çevrimdışı çalışır.
+- En iyi deneyim: güncel Chrome veya Edge.
+
+--------------------------------------------------------------------
+2) TAM SÜRÜM: Yerel sunucu (tamamen çevrimdışı çalışır)
+--------------------------------------------------------------------
+Gereksinim: Python 3 (https://www.python.org/downloads/)
+  (Kurulumda "Add Python to PATH" seçeneğini işaretle.)
+
+Adımlar:
+  a) "basla.bat" dosyasına çift tıkla.
+     - Sunucu başlar ve tarayıcı otomatik olarak kontrol panelini açar.
+     - (Bazı sistemlerde pencereden onay/izin istenebilir.)
+  b) Panelde:
+     - "🚀 Uygulamayı Aç"  -> uygulama başlar
+     - İlk seferde "⬇ AI modellerini önceden indir" düğmesine basmak
+       ilk kullanımı hızlandırır.
+
+Elle çalıştırmak isterseniz, bu klasörde komut satırı açıp:
+     python server.py
+yazmanız da yeterlidir. Tarayıcıdan: http://localhost:8080
+
+--------------------------------------------------------------------
+Notlar
+--------------------------------------------------------------------
+- AI modelleri büyüktür (arka plan ~90 MB, tamamlama ~200 MB,
+  büyütme ~25 MB). İndirme yalnızca bir kez yapılır.
+- Sunucu sürümünde modeller "models/" ve ".cache/" klasörlerine
+  kaydedilir; tamamlama modeli yoksa ilk istekte otomatik indirilir.
+- Farklı port için:  python server.py 9001
+- Port çakışırsa yukarıdaki gibi boş bir port seçin.

@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Görsel Atölyesi — Üretken Yapay Zeka ile Netleştir · Tamamla · Arka Plan Sil · Vektöre Çevir</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
+    --txt:#e6edf3; --muted:#8b98a8; --acc:#4c8dff; --acc2:#3fb950;
+    --warn:#f0883e; --danger:#f85149; --ai:#a371f7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:13px;line-height:1.45;
+  }
+  header{
+    display:flex;align-items:center;gap:12px;padding:10px 16px;
+    background:linear-gradient(180deg,#1a2130,#12171f);border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:10;
+  }
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.2px}
+  header .sub{color:var(--muted);font-size:12px}
+  .wrap{display:grid;grid-template-columns:330px 1fr;gap:0;height:calc(100vh - 68px)}
+  aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:12px}
+  main{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+  #aiBarWrap{height:3px;background:#1b222c}
+  #aiBar{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ai));transition:width .25s}
+  .group{background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .group>summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:600;font-size:12.5px;
+    display:flex;align-items:center;gap:8px;user-select:none}
+  .group>summary::-webkit-details-marker{display:none}
+  .group>summary::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+  .group.ai>summary::before{background:var(--ai)}
+  .group[open]>summary{border-bottom:1px solid var(--line)}
+  .body{padding:12px;display:flex;flex-direction:column;gap:10px}
+  label.row{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+  label.row .val{color:var(--txt);font-variant-numeric:tabular-nums}
+  .inline{display:flex;align-items:center;gap:8px}
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  input[type=number],select,input[type=color]{
+    background:#0d1219;color:var(--txt);border:1px solid var(--line);border-radius:7px;
+    padding:6px 8px;font-size:12px;outline:none;width:100%;
+  }
+  input[type=color]{padding:2px;height:32px;cursor:pointer}
+  button{background:#222b36;color:var(--txt);border:1px solid var(--line);border-radius:8px;
+    padding:8px 10px;font-size:12.5px;cursor:pointer;transition:.15s;font-weight:500}
+  button:hover{background:#2b3644;border-color:#3b4655}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,#4c8dff,#3a78e6);border-color:#3a78e6;color:#fff}
+  button.good{background:linear-gradient(180deg,#3fb950,#2ea043);border-color:#2ea043;color:#fff}
+  button.ai{background:linear-gradient(180deg,#8b5cf6,#7c3aed);border-color:#7c3aed;color:#fff}
+  button.ai:hover{background:linear-gradient(180deg,#9b6cff,#8b4bf0)}
+  button.ghost{background:transparent}
+  button.tiny{padding:5px 8px;font-size:11.5px}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btns.three{grid-template-columns:1fr 1fr 1fr}
+  .hint{color:var(--muted);font-size:11px;line-height:1.5}
+  .ai-status{font-size:11.5px;color:var(--muted);background:#0d1219;border:1px solid var(--line);
+    border-radius:7px;padding:7px 9px;min-height:30px}
+  .ai-status .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#555;margin-right:6px}
+  .ai-status.ready .dot{background:var(--acc2)}
+  .ai-status.busy .dot{background:var(--warn);animation:pulse 1s infinite}
+  .ai-status.err .dot{background:var(--danger)}
+  @keyframes pulse{50%{opacity:.3}}
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:380px;
+    background:
+      linear-gradient(45deg,#151a22 25%,transparent 25%,transparent 75%,#151a22 75%),
+      linear-gradient(45deg,#151a22 25%,#10151c 25%,#10151c 75%,#151a22 75%);
+    background-size:24px 24px;background-position:0 0,12px 12px;
+    border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden}
+  .canvasHolder{position:relative;max-width:100%;max-height:78vh;display:inline-block;line-height:0;
+    box-shadow:0 10px 40px rgba(0,0,0,.45);border-radius:4px;overflow:hidden}
+  .canvasHolder canvas{display:block;max-width:100%;max-height:78vh;height:auto;width:auto}
+  #maskCanvas{position:absolute;left:0;top:0;touch-action:none}
+  #maskCanvas.hidden{display:none}
+  .empty{color:var(--muted);text-align:center;padding:40px}
+  .empty b{display:block;color:var(--txt);font-size:15px;margin-bottom:6px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#20272f;
+    border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:9px;font-size:12.5px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+  .svgbox{background:repeating-conic-gradient(#e9edf2 0% 25%, #cfd6de 0% 50%) 50%/18px 18px;
+    border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto}
+  .svgbox svg{max-width:100%;height:auto;display:block;margin:0 auto}
+  .rowmsg{font-size:11px;color:var(--muted)}
+  .swatches{display:flex;flex-wrap:wrap;gap:5px}
+  .swatches i{width:18px;height:18px;border-radius:4px;border:1px solid #0006}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#2b3644;border-radius:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<header>
+  <h1>Görsel Atölyesi</h1>
+  <span class="sub">Üretken YZ ile tamamla · arka plan sil · netleştir · kaliteyi artır · vektöre çevir</span>
+  <span class="sub" style="margin-left:auto;color:#a371f7">%100 tarayıcıda · gizlilik dostu</span>
+</header>
+<div id="aiBarWrap"><div id="aiBar"></div></div>
+
+<div class="wrap">
+  <aside>
+    <!-- ÜRETKEN YAPAY ZEKA -->
+    <details class="group ai" open>
+      <summary>🤖 Üretken Yapay Zeka (AI)</summary>
+      <div class="body">
+        <div class="ai-status" id="aiStatus"><span class="dot"></span>Hazır — bir AI işlemi seç</div>
+        <button class="ai" id="aiBgBtn">🪄 Arka planı AI ile sil (RMBG‑1.4)</button>
+        <button class="ai" id="aiFillBtn">🧠 Yarım kalanı AI ile tamamla (LaMa)</button>
+        <button class="ai" id="aiFillAllBtn">🧠 Tüm şeffaf alanı AI ile tamamla</button>
+        <button class="ai" id="aiUpscaleBtn">🔬 AI ile 2× büyüt (Swin2SR)</button>
+        <div class="hint">İlk kullanımda model indirilir (arka plan ~90 MB, tamamlama ~200 MB, büyütme ~25 MB). Sonrası tarayıcıda önbelleğe alınır ve çevrimdışı çalışır. WebGPU varsa hızlandırılır.</div>
+        <div class="hint" id="aiDev"><b>İşlem birimi:</b> —</div>
+      </div>
+    </details>
+
+    <!-- YÜKLE -->
+    <details class="group" open>
+      <summary>Görsel Yükle</summary>
+      <div class="body">
+        <button class="primary" id="loadBtn">📂 Resim Seç</button>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="btns">
+          <button id="undoBtn" class="ghost">↶ Geri Al</button>
+          <button id="resetBtn" class="ghost">⟲ Sıfırla</button>
+        </div>
+        <button id="downloadBtn">⬇ PNG olarak indir</button>
+        <div class="hint">İpucu: Resmi sürükle-bırak ya da Ctrl+V ile yapıştır.</div>
+      </div>
+    </details>
+
+    <details class="group" open>
+      <summary>Netleştir / Keskinleştir</summary>
+      <div class="body">
+        <label class="row">Keskinlik miktarı <span class="val" id="vAmount">1.20</span>
+          <input type="range" id="amount" min="0" max="3" step="0.05" value="1.2" /></label>
+        <label class="row">Etki yarıçapı (detay) <span class="val" id="vRadius">1.4</span>
+          <input type="range" id="radius" min="0.4" max="8" step="0.2" value="1.4" /></label>
+        <label class="row">Eşik (gürültü önleme) <span class="val" id="vThr">0</span>
+          <input type="range" id="thr" min="0" max="40" step="1" value="0" /></label>
+        <div class="btns three">
+          <button class="tiny" id="presetSoft">Yumuşak</button>
+          <button class="tiny" id="presetNormal">Normal</button>
+          <button class="tiny" id="presetStrong">Güçlü</button>
+        </div>
+        <button class="good" id="sharpenApply">✨ Netleştir / Keskinleştir</button>
+        <button id="deblurApply">🌫️ Bulanık resmi netleştir (deblur)</button>
+        <div class="btns">
+          <button class="tiny" id="logoMode">🏷️ Logo/Yazı modu</button>
+          <button class="tiny" id="binarize">◐ Siyah-Beyaza indir</button>
+        </div>
+        <label class="row">Eşikleme seviyesi <span class="val" id="vBinthr">128</span>
+          <input type="range" id="binthr" min="1" max="254" step="1" value="128" /></label>
+      </div>
+    </details>
+
+    <details class="group" open>
+      <summary>Arka Plan Sil (klasik)</summary>
+      <div class="body">
+        <label class="row">Renk toleransı <span class="val" id="vTol">32</span>
+          <input type="range" id="tol" min="4" max="120" step="1" value="32" /></label>
+        <button id="bgAuto">🚀 Köşelerden arka planı sil</button>
+        <div class="inline">
+          <input type="color" id="pickColor" value="#ffffff" style="width:52px" />
+          <button id="bgColor" style="flex:1">Seçili rengi sil</button>
+        </div>
+        <button id="wandBtn">🪄 Sihirli Değnek (tıkla-sil)</button>
+        <div class="hint">Klasik yöntem; düz/fotoğraf arka planlar için hızlıdır. Karmaşık arka planlar için yukarıdaki "Arka planı AI ile sil" daha iyidir.</div>
+      </div>
+    </details>
+
+    <details class="group">
+      <summary>Fırça & Maske</summary>
+      <div class="body">
+        <button id="brushBtn">🖌️ Fırça modunu aç/kapat</button>
+        <label class="row">Fırça boyutu <span class="val" id="vBrush">24</span>
+          <input type="range" id="brush" min="4" max="200" step="2" value="24" /></label>
+        <div class="btns">
+          <button id="maskClear" class="tiny">Maskeyi temizle</button>
+          <button id="maskInvert" class="tiny">Maskeyi ters çevir</button>
+        </div>
+        <div class="hint">Fırça ile işaretlediğin (kırmızı) bölge; silme ve AI tamamlama işlemlerinde hedef alınır.</div>
+      </div>
+    </details>
+
+    <details class="group">
+      <summary>Tamamlama (klasik / offline)</summary>
+      <div class="body">
+        <button id="inpaintBtn">🧩 İşaretli bölgeyi tamamla (hızlı)</button>
+        <button id="eraseMaskedBtn">🗑️ İşaretli bölgeyi sil (şeffaf)</button>
+        <button id="fillAllTr" class="tiny">Tüm şeffaf alanı tamamla</button>
+        <button id="smoothBtn" class="tiny">Yumuşat / pürüzsüzleştir</button>
+        <div class="hint">Offline içerik-duyarlı dolgu. Yüksek kaliteli/üretken sonuç için yukarıdaki "AI ile tamamla (LaMa)" seçeneğini kullan.</div>
+      </div>
+    </details>
+
+    <details class="group">
+      <summary>Kaliteyi Artır (klasik)</summary>
+      <div class="body">
+        <label class="row">Büyütme oranı
+          <select id="scaleFactor">
+            <option value="2">2×</option><option value="3">3×</option><option value="4">4×</option>
+          </select></label>
+        <button class="good" id="upscaleBtn">🔍 Büyüt + otomatik netleştir</button>
+      </div>
+    </details>
+
+    <details class="group" open>
+      <summary>Vektörel Çevir (SVG)</summary>
+      <div class="body">
+        <label class="row">Renk sayısı <span class="val" id="vColors">12</span>
+          <input type="range" id="vecColors" min="2" max="32" step="1" value="12" /></label>
+        <label class="row">Detay (eğri hassasiyeti) <span class="val" id="vDetail">1.2</span>
+          <input type="range" id="vecDetail" min="0.3" max="4" step="0.1" value="1.2" /></label>
+        <div class="swatches" id="swatches"></div>
+        <button class="good" id="vecBtn">🔷 Vektöre çevir</button>
+        <button id="svgDownload">⬇ SVG indir</button>
+        <div class="hint">Logo/yazı için önce "Siyah-Beyaza indir" uygulamak daha temiz SVG verir.</div>
+      </div>
+    </details>
+  </aside>
+
+  <main>
+    <div class="stage" id="stage">
+      <div class="empty" id="empty"><b>Bir resim yükle</b>Sürükle-bırak · Ctrl+V · veya soldan "Resim Seç"</div>
+      <div class="canvasHolder" id="holder" style="display:none">
+        <canvas id="stageCanvas"></canvas>
+        <canvas id="maskCanvas" class="hidden"></canvas>
+      </div>
+    </div>
+    <div class="svgbox" id="svgbox" style="display:none"></div>
+    <div class="rowmsg" id="vecInfo"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   Görsel Atölyesi — klasik işlemler + tarayıcıda çalışan ÜRETKEN YAPAY ZEKA
+   Modeller aynı origin üzerinden (sunucu proxy'si) yüklenir.
+   ========================================================================= */
+const $ = (id) => document.getElementById(id);
+let W = 0, H = 0;
+
+const stage = $('stageCanvas');
+const maskC = $('maskCanvas');
+const sctx = stage.getContext('2d', { willReadFrequently: true });
+const mctx = maskC.getContext('2d', { willReadFrequently: true });
+
+let undoStack = [];
+const UNDO_MAX = 10;
+
+/* ------------------------- Yardımcılar ---------------------------------- */
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function showCanvas(){ $('empty').style.display='none'; $('holder').style.display='inline-block'; }
+function syncMaskSize(){ maskC.width = W; maskC.height = H; mctx.clearRect(0,0,W,H); }
+function pushUndo(){
+  try{ undoStack.push(sctx.getImageData(0,0,W,H)); if(undoStack.length > UNDO_MAX) undoStack.shift(); }catch(e){}
+}
+function getImg(){ return sctx.getImageData(0,0,W,H); }
+function putImg(img){ sctx.putImageData(img,0,0); }
+function loadInto(img){
+  W = img.naturalWidth || img.width; H = img.naturalHeight || img.height;
+  stage.width = W; stage.height = H;
+  sctx.clearRect(0,0,W,H); sctx.drawImage(img,0,0,W,H);
+  syncMaskSize(); undoStack = [];
+  showCanvas(); $('svgbox').style.display='none'; $('vecInfo').textContent=''; updateSwatches();
+}
+function setProgress(p){ $('aiBar').style.width = Math.max(0, Math.min(100, p)) + '%'; }
+function aiStatus(msg, kind){
+  const el = $('aiStatus');
+  el.className = 'ai-status' + (kind? ' '+kind : '');
+  el.innerHTML = '<span class="dot"></span>' + msg;
+}
+
+/* --------------------- Gauss bulanıklık / unsharp ----------------------- */
+function gaussianKernel(radius){
+  const sigma = Math.max(radius/2, 0.6);
+  const size = Math.max(3, Math.ceil(radius)*2+1);
+  const k = new Float32Array(size); const c = (size-1)/2; let sum = 0;
+  for(let i=0;i<size;i++){ const x=i-c; k[i]=Math.exp(-(x*x)/(2*sigma*sigma)); sum+=k[i]; }
+  for(let i=0;i<size;i++) k[i]/=sum;
+  return k;
+}
+function blur(src, w, h, radius){
+  const k = gaussianKernel(radius), ks = k.length, half = (ks-1)/2;
+  const tmp = new Float32Array(w*h*4), out = new Float32Array(w*h*4);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let r=0,g=0,b=0,a=0;
+    for(let t=0;t<ks;t++){
+      let xx=x+t-half; if(xx<0)xx=0; else if(xx>=w)xx=w-1;
+      const i=(y*w+xx)*4, wv=k[t]; r+=src[i]*wv; g+=src[i+1]*wv; b+=src[i+2]*wv; a+=src[i+3]*wv;
+    }
+    const o=(y*w+x)*4; tmp[o]=r;tmp[o+1]=g;tmp[o+2]=b;tmp[o+3]=a;
+  }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let r=0,g=0,b=0,a=0;
+    for(let t=0;t<ks;t++){
+      let yy=y+t-half; if(yy<0)yy=0; else if(yy>=h)yy=h-1;
+      const i=(yy*w+x)*4, wv=k[t]; r+=tmp[i]*wv; g+=tmp[i+1]*wv; b+=tmp[i+2]*wv; a+=tmp[i+3]*wv;
+    }
+    const o=(y*w+x)*4; out[o]=r;out[o+1]=g;out[o+2]=b;out[o+3]=a;
+  }
+  return { d: out, w, h };
+}
+function unsharpRGB(data, w, h, amount, radius, threshold){
+  const bl = blur(data, w, h, radius).d;
+  const out = new Uint8ClampedArray(data.length); const t2 = threshold*threshold;
+  for(let p=0;p<w*h;p++){
+    const i=p*4;
+    for(let ch=0;ch<3;ch++){
+      const o = data[i+ch]; const diff = o - bl[i+ch];
+      let v = o; if(diff*diff > t2) v = o + amount*diff;
+      out[i+ch] = v;
+    }
+    out[i+3] = data[i+3];
+  }
+  return out;
+}
+
+/* -------------------------- Klasik işlemler ----------------------------- */
+function applySharpen(){
+  if(!W) return; pushUndo();
+  const amount = parseFloat($('amount').value), radius = parseFloat($('radius').value), thr = parseFloat($('thr').value);
+  const img = getImg(); img.data.set(unsharpRGB(img.data, W, H, amount, radius, thr)); putImg(img);
+  toast('Netleştirme uygulandı');
+}
+function applyDeblur(){
+  if(!W) return; pushUndo(); const img = getImg();
+  img.data.set(unsharpRGB(img.data, W, H, 1.8, 3.0, 2));
+  img.data.set(unsharpRGB(img.data, W, H, 0.9, 1.2, 0)); putImg(img);
+  toast('Bulanıklık giderildi');
+}
+function applyLogoMode(){
+  if(!W) return; pushUndo(); const img = getImg();
+  img.data.set(unsharpRGB(img.data, W, H, 1.6, 1.0, 0));
+  img.data.set(unsharpRGB(img.data, W, H, 1.1, 0.6, 0)); putImg(img);
+  toast('Logo/Yazı modu uygulandı');
+}
+function applyBinarize(){
+  if(!W) return; pushUndo();
+  const t = parseInt($('binthr').value,10); const img = getImg(), d = img.data;
+  for(let i=0;i<d.length;i+=4){
+    const lum = 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    const v = lum >= t ? 255 : 0; d[i]=d[i+1]=d[i+2]=v;
+  }
+  putImg(img); toast('Siyah-beyaza indirildi');
+}
+function applySmooth(){
+  if(!W) return; pushUndo(); const img = getImg();
+  img.data.set(blur(img.data, W, H, 1.2).d); putImg(img); toast('Yumuşatıldı');
+}
+
+/* ----------------------- Arka plan silme (klasik) ----------------------- */
+function colorDist(r1,g1,b1,r2,g2,b2){ const dr=r1-r2,dg=g1-g2,db=b1-b2; return Math.sqrt(dr*dr+dg*dg+db*db); }
+function removeColor(refR,refG,refB,tol){
+  if(!W) return 0; pushUndo();
+  const img = getImg(), d = img.data; let n=0;
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]<8) continue;
+    if(colorDist(d[i],d[i+1],d[i+2], refR,refG,refB) <= tol){ d[i+3]=0; n++; }
+  }
+  putImg(img); return n;
+}
+function bgAuto(){
+  if(!W) return;
+  const tol = parseFloat($('tol').value); const d = getImg().data;
+  const pts=[[0,0],[W-1,0],[0,H-1],[W-1,H-1]];
+  const cols = pts.map(([x,y])=>{ const i=(y*W+x)*4; return [d[i],d[i+1],d[i+2]]; });
+  pushUndo(); const img=getImg(), dd=img.data; let n=0;
+  for(let i=0;i<dd.length;i+=4){
+    if(dd[i+3]<8) continue;
+    for(const c of cols){ if(colorDist(dd[i],dd[i+1],dd[i+2],c[0],c[1],c[2])<=tol){ dd[i+3]=0; n++; break; } }
+  }
+  putImg(img);
+  toast(n?`Arka plan silindi (${n.toLocaleString('tr-TR')} piksel)`:'Eşleşen arka plan yok, toleransı artır');
+}
+function magicWand(sx, sy){
+  const tol = parseFloat($('tol').value); const img = getImg(), d = img.data;
+  const seen = new Uint8Array(W*H); const base=(sy*W+sx)*4;
+  const br=d[base],bg=d[base+1],bb=d[base+2]; const tol2=tol*tol;
+  const stack=[sx,sy]; let n=0;
+  while(stack.length){
+    const y=stack.pop(), x=stack.pop();
+    if(x<0||y<0||x>=W||y>=H) continue;
+    const p=y*W+x; if(seen[p]) continue; seen[p]=1;
+    const i=p*4; const dr=d[i]-br,dg=d[i+1]-bg,db=d[i+2]-bb;
+    if(dr*dr+dg*dg+db*db>tol2) continue;
+    d[i+3]=0; n++; stack.push(x+1,y, x-1,y, x,y+1, x,y-1);
+  }
+  putImg(img); toast(`Sihirli değnek: ${n.toLocaleString('tr-TR')} piksel silindi`);
+}
+
+/* ---------------------- Maske işlemleri --------------------------------- */
+function eraseMasked(){
+  if(!W) return; pushUndo();
+  const img = getImg(), d = img.data; const m = mctx.getImageData(0,0,W,H).data;
+  for(let i=0;i<d.length;i+=4){ if(m[i+3] > 10) d[i+3]=0; }
+  putImg(img); mctx.clearRect(0,0,W,H); toast('İşaretli bölge silindi');
+}
+function maskInvert(){
+  const m = mctx.getImageData(0,0,W,H); const d = m.data;
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3] > 10){ d[i+3]=0; } else { d[i]=255; d[i+1]=60; d[i+2]=60; d[i+3]=120; }
+  }
+  mctx.putImageData(m,0,0);
+}
+
+/* -------- İçerik-duyarlı dolgu (push-pull, offline yedek) ---------------- */
+function inpaintRegion(maskWhere){
+  if(!W) return; pushUndo();
+  const img = getImg(), d = img.data; const m = maskWhere ? maskWhere.data : mctx.getImageData(0,0,W,H).data;
+  const n = W*H;
+  let lvl = { w:W, h:H, R:new Float32Array(n),G:new Float32Array(n),B:new Float32Array(n),A:new Float32Array(n),Wt:new Float32Array(n) };
+  for(let p=0;p<n;p++){
+    const i=p*4; const unknown = maskWhere ? !!maskWhere.mask[p] : (m[i+3] > 10);
+    if(unknown){ lvl.Wt[p]=0; lvl.A[p]=255; }
+    else { lvl.Wt[p]=1; lvl.R[p]=d[i]; lvl.G[p]=d[i+1]; lvl.B[p]=d[i+2]; lvl.A[p]=d[i+3]; }
+  }
+  const pyr=[lvl];
+  while(lvl.w>1 || lvl.h>1){
+    const w=lvl.w,h=lvl.h, nw=Math.max(1,Math.ceil(w/2)), nh=Math.max(1,Math.ceil(h/2));
+    const L={w:nw,h:nh,R:new Float32Array(nw*nh),G:new Float32Array(nw*nh),B:new Float32Array(nw*nh),A:new Float32Array(nw*nh),Wt:new Float32Array(nw*nh)};
+    for(let y=0;y<nh;y++) for(let x=0;x<nw;x++){
+      let sr=0,sg=0,sb=0,sa=0,sw=0,c=0;
+      for(let dy=0;dy<2;dy++) for(let dx=0;dx<2;dx++){
+        const xx=x*2+dx, yy=y*2+dy;
+        if(xx<w && yy<h){ const i=yy*w+xx, wv=lvl.Wt[i]; sr+=lvl.R[i]*wv; sg+=lvl.G[i]*wv; sb+=lvl.B[i]*wv; sa+=lvl.A[i]*wv; sw+=wv; c++; }
+      }
+      const o=y*nw+x; L.Wt[o] = c? sw/c : 0;
+      if(sw>0){ L.R[o]=sr/sw; L.G[o]=sg/sw; L.B[o]=sb/sw; L.A[o]=sa/sw; }
+    }
+    pyr.push(L); lvl=L; if(pyr.length>14) break;
+  }
+  for(let l=pyr.length-2;l>=0;l--){
+    const cur=pyr[l], up=pyr[l+1];
+    for(let y=0;y<cur.h;y++) for(let x=0;x<cur.w;x++){
+      const o=y*cur.w+x, wv=cur.Wt[o];
+      const fx=(x+0.5)/2-0.5, fy=(y+0.5)/2-0.5;
+      const x0=Math.max(0,Math.floor(fx)), y0=Math.max(0,Math.floor(fy));
+      const x1=Math.min(up.w-1,x0+1), y1=Math.min(up.h-1,y0+1);
+      const tx=Math.min(1,Math.max(0,fx-x0)), ty=Math.min(1,Math.max(0,fy-y0));
+      const i00=y0*up.w+x0, i10=y0*up.w+x1, i01=y1*up.w+x0, i11=y1*up.w+x1;
+      const bl=(arr)=> (arr[i00]*(1-tx)+arr[i10]*tx)*(1-ty) + (arr[i01]*(1-tx)+arr[i11]*tx)*ty;
+      cur.R[o]=cur.R[o]*wv + bl(up.R)*(1-wv);
+      cur.G[o]=cur.G[o]*wv + bl(up.G)*(1-wv);
+      cur.B[o]=cur.B[o]*wv + bl(up.B)*(1-wv);
+      cur.A[o]=cur.A[o]*wv + bl(up.A)*(1-wv);
+      cur.Wt[o]=1;
+    }
+  }
+  const f=pyr[0];
+  for(let p=0;p<n;p++){
+    const i=p*4; const unknown = maskWhere ? !!maskWhere.mask[p] : (m[i+3] > 10);
+    if(unknown){ d[i]=f.R[p]; d[i+1]=f.G[p]; d[i+2]=f.B[p]; d[i+3]=Math.max(0,Math.min(255,f.A[p])) || 255; }
+  }
+  putImg(img); if(!maskWhere){ mctx.clearRect(0,0,W,H); }
+}
+function inpaintMasked(){ if(!W) return; inpaintRegion(null); toast('İşaretli bölge tamamlandı'); }
+function fillAllTransparent(){
+  if(!W) return; const d = getImg().data, n=W*H;
+  const mask={data:new Uint8ClampedArray(n*4), mask:new Uint8Array(n)}; let any=false;
+  for(let p=0;p<n;p++){ if(d[p*4+3] < 128){ mask.mask[p]=1; any=true; } }
+  if(!any){ toast('Şeffaf alan yok'); return; }
+  inpaintRegion(mask); toast('Şeffaf alan tamamlandı');
+}
+
+/* --------------------------- Büyütme (klasik) --------------------------- */
+function upscale(){
+  if(!W) return; pushUndo();
+  const f = parseInt($('scaleFactor').value,10);
+  const tmp = document.createElement('canvas'); tmp.width = W*f; tmp.height = H*f;
+  const tctx = tmp.getContext('2d', { willReadFrequently:true });
+  tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality='high';
+  tctx.drawImage(stage,0,0,W,H, 0,0, W*f,H*f);
+  W*=f; H*=f; stage.width=W; stage.height=H;
+  sctx.imageSmoothingEnabled=true; sctx.imageSmoothingQuality='high';
+  sctx.clearRect(0,0,W,H); sctx.drawImage(tmp,0,0);
+  const img = getImg(); img.data.set(unsharpRGB(img.data, W, H, 0.9, 1.2, 2)); putImg(img);
+  syncMaskSize(); toast(`Görsel ${f}× büyütüldü`);
+}
+
+/* --------------------------- Vektörel çevirme --------------------------- */
+function medianCut(samples, k){
+  let boxes = [samples];
+  const range=(b)=>{ let mn=[255,255,255], mx=[0,0,0];
+    for(const p of b){ for(let c=0;c<3;c++){ if(p[c]<mn[c])mn[c]=p[c]; if(p[c]>mx[c])mx[c]=p[c]; } }
+    let bi=0,bv=-1; for(let c=0;c<3;c++){ const v=mx[c]-mn[c]; if(v>bv){bv=v;bi=c;} } return {size:bv, ch:bi}; };
+  while(boxes.length < k){
+    let bi=-1,bv=-1;
+    for(let i=0;i<boxes.length;i++){ if(boxes[i].length<2) continue; const r=range(boxes[i]); if(r.size>bv){bv=r.size;bi=i;} }
+    if(bi<0 || bv<=0) break;
+    const b=boxes[bi], ch=range(b).ch; b.sort((p,q)=>p[ch]-q[ch]);
+    const mid=Math.floor(b.length/2); boxes.splice(bi,1, b.slice(0,mid), b.slice(mid));
+  }
+  return boxes.filter(b=>b.length).map(b=>{ let r=0,g=0,bl=0; for(const p of b){ r+=p[0]; g+=p[1]; bl+=p[2]; }
+    return [Math.round(r/b.length), Math.round(g/b.length), Math.round(bl/b.length)]; });
+}
+function nearestPalette(r,g,b,pal){
+  let bi=0,bd=Infinity;
+  for(let i=0;i<pal.length;i++){ const dr=r-pal[i][0],dg=g-pal[i][1],db=b-pal[i][2]; const d=dr*dr+dg*dg+db*db; if(d<bd){bd=d;bi=i;} }
+  return bi;
+}
+function traceBoundaries(bin, w, h){
+  const key=(x,y)=>x+','+y; const edges=new Map();
+  const addEdge=(x1,y1,x2,y2)=>{
+    if(!edges.has(key(x1,y1))) edges.set(key(x1,y1),[]);
+    if(!edges.has(key(x2,y2))) edges.set(key(x2,y2),[]);
+    edges.get(key(x1,y1)).push([x2,y2]); edges.get(key(x2,y2)).push([x1,y1]);
+  };
+  const at=(x,y)=> (x<0||y<0||x>=w||y>=h) ? 0 : bin[y*w+x];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const v=bin[y*w+x];
+    if(v!==at(x-1,y)) addEdge(x,y,x,y+1);
+    if(v!==at(x+1,y)) addEdge(x+1,y,x+1,y+1);
+    if(v!==at(x,y-1)) addEdge(x,y,x+1,y);
+    if(v!==at(x,y+1)) addEdge(x,y+1,x+1,y+1);
+  }
+  const loops=[]; const starts=[...edges.keys()];
+  for(const sk of starts){
+    let list = edges.get(sk);
+    while(list && list.length){
+      const [sx,sy]=sk.split(',').map(Number); const loop=[[sx,sy]];
+      let cx=sx, cy=sy, guard=0;
+      while(guard++ < 2000000){
+        const cl = edges.get(key(cx,cy)); if(!cl || !cl.length) break;
+        const [nx,ny] = cl.pop(); const nl = edges.get(key(nx,ny));
+        if(nl){ const idx = nl.findIndex(p=>p[0]===cx&&p[1]===cy); if(idx>=0) nl.splice(idx,1); }
+        loop.push([nx,ny]); cx=nx; cy=ny;
+        if(cx===sx && cy===sy) break;
+      }
+      if(loop.length>3) loops.push(loop);
+      list = edges.get(sk);
+    }
+  }
+  return loops;
+}
+function rdp(pts, eps){
+  const n=pts.length; if(n<3) return pts.slice();
+  const keep=new Uint8Array(n); keep[0]=1; keep[n-1]=1;
+  const stack=[[0,n-1]], e2=eps*eps;
+  while(stack.length){
+    const [i,j]=stack.pop();
+    const ax=pts[i][0],ay=pts[i][1],bx=pts[j][0],by=pts[j][1];
+    const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy; let maxD=-1, idx=-1;
+    for(let t=i+1;t<j;t++){
+      let d;
+      if(len2===0){ const ex=pts[t][0]-ax,ey=pts[t][1]-ay; d=ex*ex+ey*ey; }
+      else { const u=((pts[t][0]-ax)*dx+(pts[t][1]-ay)*dy)/len2; const px=ax+u*dx,py=ay+u*dy; const ex=pts[t][0]-px,ey=pts[t][1]-py; d=ex*ex+ey*ey; }
+      if(d>maxD){ maxD=d; idx=t; }
+    }
+    if(maxD>e2){ keep[idx]=1; stack.push([i,idx]); stack.push([idx,j]); }
+  }
+  const out=[]; for(let t=0;t<n;t++) if(keep[t]) out.push(pts[t]); return out;
+}
+let lastSVG = '';
+function updateSwatches(pal){
+  const box=$('swatches'); if(!pal){ box.innerHTML=''; return; }
+  box.innerHTML = pal.map(c=>`<i style="background:rgb(${c[0]},${c[1]},${c[2]})"></i>`).join('');
+}
+function vectorize(){
+  if(!W) return;
+  const k = parseInt($('vecColors').value,10), eps = parseFloat($('vecDetail').value);
+  const MAXD=760; const scale = Math.min(1, MAXD/Math.max(W,H));
+  const tw=Math.max(1,Math.round(W*scale)), th=Math.max(1,Math.round(H*scale));
+  const tmp=document.createElement('canvas'); tmp.width=tw; tmp.height=th;
+  const tctx=tmp.getContext('2d'); tctx.imageSmoothingEnabled=true; tctx.imageSmoothingQuality='high';
+  tctx.drawImage(stage,0,0,W,H,0,0,tw,th);
+  const src = tctx.getImageData(0,0,tw,th).data; const n=tw*th;
+  const samples=[]; const step=Math.max(1, Math.floor(Math.sqrt(n/24000)));
+  for(let y=0;y<th;y+=step) for(let x=0;x<tw;x+=step){ const i=(y*tw+x)*4; if(src[i+3]<128) continue; samples.push([src[i],src[i+1],src[i+2]]); }
+  if(!samples.length){ toast('Vektörleştirilecek opak piksel yok'); return; }
+  const pal = medianCut(samples, k);
+  const cls = new Int16Array(n).fill(-2);
+  for(let p=0;p<n;p++){ const i=p*4; if(src[i+3]<128){ cls[p]=-2; continue; } cls[p]=nearestPalette(src[i],src[i+1],src[i+2],pal); }
+  const invScale=1/scale; let paths=''; const useD=[];
+  for(let ci=0; ci<pal.length; ci++){
+    const bin=new Uint8Array(n); let any=false;
+    for(let p=0;p<n;p++){ if(cls[p]===ci){ bin[p]=1; any=true; } }
+    if(!any) continue;
+    const loops=traceBoundaries(bin,tw,th); if(!loops.length) continue;
+    let dpath='';
+    for(const loop of loops){
+      const simp = loop.length>8000 ? loop : rdp(loop, eps);
+      if(simp.length<3) continue;
+      let s='M'+(simp[0][0]*invScale).toFixed(1)+' '+(simp[0][1]*invScale).toFixed(1);
+      for(let t=1;t<simp.length;t++) s+='L'+(simp[t][0]*invScale).toFixed(1)+' '+(simp[t][1]*invScale).toFixed(1);
+      s+='Z'; dpath+=s;
+    }
+    if(!dpath) continue;
+    const hex='#'+pal[ci].map(v=>v.toString(16).padStart(2,'0')).join('');
+    paths += `<path fill="${hex}" fill-rule="evenodd" d="${dpath}"/>`; useD.push(hex);
+  }
+  lastSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${paths}</svg>`;
+  $('svgbox').innerHTML = lastSVG; $('svgbox').style.display='block';
+  $('vecInfo').textContent = `SVG üretildi · ${useD.length} renk katmanı · ${(lastSVG.length/1024).toFixed(1)} KB`;
+  updateSwatches(pal); toast('Vektöre çevrildi');
+}
+
+/* ------------------------- Fırça / maske çizimi ------------------------- */
+let brushMode=false, painting=false;
+function setBrush(on){
+  brushMode=on; maskC.classList.toggle('hidden', !on);
+  $('brushBtn').textContent = on ? '🖌️ Fırça modu AÇIK (kapat)' : '🖌️ Fırça modunu aç/kapat';
+  stage.style.cursor = on ? 'crosshair' : 'default';
+}
+function paintAt(x,y){
+  const r=parseFloat($('brush').value)/2; mctx.fillStyle='rgba(255,60,60,0.55)';
+  mctx.beginPath(); mctx.arc(x,y,r,0,Math.PI*2); mctx.fill();
+}
+function toImageXY(e){
+  const rect = maskC.getBoundingClientRect();
+  return [ (e.clientX-rect.left)*(W/rect.width), (e.clientY-rect.top)*(H/rect.height) ];
+}
+maskC.addEventListener('pointerdown',(e)=>{ if(!brushMode) return; painting=true; maskC.setPointerCapture(e.pointerId); const [x,y]=toImageXY(e); paintAt(x,y); });
+maskC.addEventListener('pointermove',(e)=>{ if(painting){ const [x,y]=toImageXY(e); paintAt(x,y); } });
+window.addEventListener('pointerup',()=>{ painting=false; });
+maskC.addEventListener('click',(e)=>{ if(brushMode) return; const [x,y]=toImageXY(e); if(x<0||y<0||x>=W||y>=H) return; pushUndo(); magicWand(Math.round(x),Math.round(y)); });
+
+/* =========================================================================
+                          ÜRETKEN YAPAY ZEKA
+   ========================================================================= */
+const TJS_VER='3.7.5', ORT_VER='1.22.0', ORT_DEV='1.22.0-dev.20250409-89f8206ba4';
+let _tjs=null, _ort=null, _rmbg=null, _sr=null, _lama=null, _device=null;
+
+async function pickDevice(){
+  if(_device) return _device;
+  let dev='wasm';
+  if(navigator.gpu){ try{ const a=await navigator.gpu.requestAdapter(); if(a) dev='webgpu'; }catch(e){} }
+  _device=dev;
+  $('aiDev').innerHTML = '<b>İşlem birimi:</b> ' + (dev==='webgpu' ? 'WebGPU (hızlı)' : 'WebAssembly (CPU)');
+  return dev;
+}
+async function getTJS(){
+  if(_tjs) return _tjs;
+  aiStatus('AI motoru yükleniyor…', 'busy'); setProgress(6);
+  const mod = await import(`/cdn/npm/@huggingface/transformers@${TJS_VER}/dist/transformers.min.js`);
+  const env = mod.env;
+  env.allowLocalModels = false;
+  env.allowRemoteModels = true;
+  env.useBrowserCache = true;
+  env.remoteHost = location.origin + '/hf';
+  env.remotePathTemplate = '{model}/resolve/{revision}/';
+  env.backends.onnx.wasm.wasmPaths = location.origin + `/cdn/npm/onnxruntime-web@${ORT_DEV}/dist/`;
+  env.backends.onnx.wasm.numThreads = 1;
+  _tjs = mod; toast('AI motoru hazır'); setProgress(12);
+  return mod;
+}
+async function getRMBG(){
+  if(_rmbg) return _rmbg;
+  const {pipeline}=await getTJS(); const dev=await pickDevice();
+  aiStatus('Arka plan modeli (RMBG‑1.4) yükleniyor… ilk seferde ~90 MB', 'busy'); setProgress(25);
+  try{
+    _rmbg = await pipeline('image-segmentation','briaai/RMBG-1.4',{ device:dev, dtype: dev==='webgpu'?'fp16':'q8' });
+  }catch(err){
+    _rmbg = await pipeline('image-segmentation','briaai/RMBG-1.4',{ device:'wasm', dtype:'q8' });
+  }
+  setProgress(70); aiStatus('Arka plan modeli hazır', 'ready');
+  return _rmbg;
+}
+async function getSR(){
+  if(_sr) return _sr;
+  const {pipeline}=await getTJS(); const dev=await pickDevice();
+  aiStatus('Büyütme modeli (Swin2SR) yükleniyor… ilk seferde ~25 MB', 'busy'); setProgress(25);
+  try{
+    _sr = await pipeline('image-to-image','Xenova/swin2SR-classical-sr-x2-64',{ device:dev, dtype: dev==='webgpu'?'fp16':'q8' });
+  }catch(err){ _sr = await pipeline('image-to-image','Xenova/swin2SR-classical-sr-x2-64',{ device:'wasm', dtype:'q8' }); }
+  aiStatus('Büyütme modeli hazır', 'ready'); return _sr;
+}
+async function getLama(){
+  if(_lama) return _lama;
+  aiStatus('Tamamlama modeli (LaMa) yükleniyor… ~200 MB, ilk seferde', 'busy'); setProgress(15);
+  if(!_ort){
+    const ort = await import(`/cdn/npm/onnxruntime-web@${ORT_VER}/dist/ort.webgpu.min.mjs`);
+    ort.env.wasm.wasmPaths = location.origin + `/cdn/npm/onnxruntime-web@${ORT_VER}/dist/`;
+    ort.env.wasm.numThreads = 1;
+    try{ ort.env.logLevel='error'; }catch(e){}
+    _ort = ort;
+  }
+  const eps = (await pickDevice())==='webgpu' ? ['webgpu','wasm'] : ['wasm'];
+  _lama = await _ort.InferenceSession.create('/models/lama_fp32.onnx', { executionProviders:eps, graphOptimizationLevel:'all' });
+  aiStatus('Tamamlama modeli hazır', 'ready'); setProgress(80);
+  return _lama;
+}
+function rawToCanvas(raw){
+  const w=raw.width, h=raw.height, ch=raw.channels, data=raw.data;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const ctx=c.getContext('2d'); const img=ctx.createImageData(w,h); const o=img.data;
+  if(ch===1){ for(let i=0;i<w*h;i++){ const v=data[i]; o[i*4]=v;o[i*4+1]=v;o[i*4+2]=v;o[i*4+3]=255; } }
+  else { for(let i=0;i<w*h;i++){ o[i*4]=data[i*ch]; o[i*4+1]=data[i*ch+1]; o[i*4+2]=data[i*ch+2]; o[i*4+3]=ch>3?data[i*ch+3]:255; } }
+  ctx.putImageData(img,0,0); return c;
+}
+function canvasDataURL(){ return stage.toDataURL('image/png'); }
+
+/* --- AI: arka plan silme --- */
+async function aiRemoveBackground(){
+  if(!W) return;
+  try{
+    const seg = await getRMBG();
+    aiStatus('Arka plan ayrıştırılıyor…', 'busy'); setProgress(80);
+    const out = await seg(canvasDataURL());
+    const maskRaw = Array.isArray(out) ? out[0].mask : out.mask;
+    const mc = rawToCanvas(maskRaw);
+    // maskeyi görüntü boyutuna ölçekle ve alpha ile çarp
+    const mk = document.createElement('canvas'); mk.width=W; mk.height=H;
+    const kctx = mk.getContext('2d', { willReadFrequently:true });
+    kctx.imageSmoothingEnabled=true; kctx.imageSmoothingQuality='high';
+    kctx.drawImage(mc,0,0,W,H);
+    const md = kctx.getImageData(0,0,W,H).data;
+    pushUndo(); const img=getImg(), d=img.data;
+    for(let p=0;p<W*H;p++){
+      const a = md[p*4];               // 255 = ön plan
+      let na = Math.round(d[p*4+3]*(a/255));
+      d[p*4+3] = na;
+    }
+    putImg(img); setProgress(100);
+    aiStatus('Arka plan silindi ✓', 'ready'); toast('AI arka plan silme tamamlandı');
+    setTimeout(()=>setProgress(0), 600);
+  }catch(err){
+    console.error(err); aiStatus('Hata: ' + err.message, 'err'); toast('AI arka plan silme başarısız: ' + err.message);
+  }
+}
+
+/* --- AI: LaMa ile tamamlama --- */
+async function aiInpaint(transparentOnly){
+  if(!W) return;
+  try{
+    const sess = await getLama();
+    aiStatus('Tamamlama hazırlanıyor…', 'busy'); setProgress(85);
+    const S=512;
+    const t=document.createElement('canvas'); t.width=S; t.height=S;
+    const tc=t.getContext('2d', { willReadFrequently:true }); tc.imageSmoothingEnabled=true; tc.imageSmoothingQuality='high';
+    tc.drawImage(stage,0,0,W,H,0,0,S,S);
+    const img512 = tc.getImageData(0,0,S,S).data;
+
+    // maske: kullanıcı maskesi + (isteğe bağlı) şeffaf alan
+    const uMask = mctx.getImageData(0,0,W,H).data;
+    const maskArr = new Uint8Array(S*S);
+    let any=false;
+    for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+      const sx=Math.min(W-1, Math.floor(x*W/S)), sy=Math.min(H-1, Math.floor(y*H/S));
+      const ui=(sy*W+sx)*4, si=(y*S+x)*4;
+      const uSel = uMask[ui+3] > 10;
+      const transparent = img512[si+3] < 128;
+      const sel = transparentOnly ? transparent : (uSel || transparent);
+      if(sel){ maskArr[y*S+x]=1; any=true; }
+    }
+    if(!any){ aiStatus('Tamamlanacak bölge yok — fırçayla işaretle', 'err'); setProgress(0); toast('Önce fırçayla bir bölge işaretle'); return; }
+
+    // tensörler (CHW, 0..1)
+    const imgT = new Float32Array(3*S*S);
+    for(let i=0;i<S*S;i++){ imgT[i]=img512[i*4]/255; imgT[S*S+i]=img512[i*4+1]/255; imgT[2*S*S+i]=img512[i*4+2]/255; }
+    const maskT = new Float32Array(S*S);
+    for(let i=0;i<S*S;i++) maskT[i]=maskArr[i];
+
+    const feeds = {
+      image: new _ort.Tensor('float32', imgT, [1,3,S,S]),
+      mask:  new _ort.Tensor('float32', maskT, [1,1,S,S]),
+    };
+    aiStatus('Üretken model çalışıyor… (birkaç saniye sürebilir)', 'busy'); setProgress(92);
+    const res = await sess.run(feeds);
+    const outKey = sess.outputNames[0];
+    const o = res[outKey];
+    const flat = o.data; const dims=o.dims; // [1,3,S,S]
+    let maxV=0; for(let i=0;i<flat.length;i++) if(flat[i]>maxV) maxV=flat[i];
+    const k = maxV<=2 ? 255 : 1;
+
+    // sonucu 512 canvas'a yaz
+    const rc=document.createElement('canvas'); rc.width=S; rc.height=S;
+    const rctx=rc.getContext('2d'); const ri=rctx.createImageData(S,S); const rd=ri.data;
+    const plane=S*S;
+    for(let i=0;i<plane;i++){
+      rd[i*4]   = Math.max(0,Math.min(255, flat[i]*k));
+      rd[i*4+1] = Math.max(0,Math.min(255, flat[plane+i]*k));
+      rd[i*4+2] = Math.max(0,Math.min(255, flat[2*plane+i]*k));
+      rd[i*4+3] = 255;
+    }
+    rctx.putImageData(ri,0,0);
+
+    // orijinal boyuta ölçekle ve seçili bölgeye uygula
+    const big=document.createElement('canvas'); big.width=W; big.height=H;
+    const bctx=big.getContext('2d', { willReadFrequently:true }); bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality='high';
+    bctx.drawImage(rc,0,0,S,S,0,0,W,H);
+    const bd = bctx.getImageData(0,0,W,H).data;
+
+    pushUndo(); const cur=getImg(), cd=cur.data;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+      const mx=Math.min(S-1, Math.floor(x*S/W)), my=Math.min(S-1, Math.floor(y*S/H));
+      const p=y*W+x;
+      if(maskArr[my*S+mx]){
+        const i=p*4; cd[i]=bd[i]; cd[i+1]=bd[i+1]; cd[i+2]=bd[i+2]; cd[i+3]=255;
+      }
+    }
+    putImg(cur); mctx.clearRect(0,0,W,H);
+    setProgress(100); aiStatus('Tamamlandı ✓', 'ready'); toast('AI tamamlama tamamlandı');
+    setTimeout(()=>setProgress(0), 600);
+  }catch(err){
+    console.error(err); aiStatus('Hata: ' + err.message, 'err'); toast('AI tamamlama başarısız: ' + err.message);
+  }
+}
+
+/* --- AI: Swin2SR ile büyütme --- */
+async function aiUpscale(){
+  if(!W) return;
+  try{
+    const sr = await getSR();
+    aiStatus('Büyütülüyor… (Swin2SR 2×)', 'busy'); setProgress(75);
+    let raw = await sr(canvasDataURL());
+    if(Array.isArray(raw)) raw = raw[0];
+    if(raw && raw.image) raw = raw.image;
+    const c = rawToCanvas(raw);
+    pushUndo();
+    W=c.width; H=c.height; stage.width=W; stage.height=H;
+    sctx.clearRect(0,0,W,H); sctx.drawImage(c,0,0);
+    syncMaskSize(); setProgress(100); aiStatus('Büyütüldü ✓ ('+W+'×'+H+')', 'ready');
+    toast(`AI ile 2× büyütüldü → ${W}×${H}`);
+    setTimeout(()=>setProgress(0), 600);
+  }catch(err){
+    console.error(err); aiStatus('Hata: ' + err.message, 'err'); toast('AI büyütme başarısız: ' + err.message);
+  }
+}
+
+/* ----------------------------- Sürükle-bırak ---------------------------- */
+['dragover','drop'].forEach(ev=> window.addEventListener(ev,(e)=>e.preventDefault()));
+window.addEventListener('drop',(e)=>{ const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f&&f.type.startsWith('image/')) readFile(f); });
+window.addEventListener('paste',(e)=>{ const items=e.clipboardData&&e.clipboardData.items; if(!items) return; for(const it of items){ if(it.type.startsWith('image/')){ readFile(it.getAsFile()); break; } } });
+function readFile(file){
+  const url=URL.createObjectURL(file); const img=new Image();
+  img.onload=()=>{ loadInto(img); URL.revokeObjectURL(url); toast('Resim yüklendi'); };
+  img.onerror=()=>toast('Resim okunamadı'); img.src=url;
+}
+
+/* -------------------------------- Bağlama ------------------------------- */
+$('loadBtn').onclick = ()=> $('fileInput').click();
+$('fileInput').onchange = (e)=>{ if(e.target.files[0]) readFile(e.target.files[0]); };
+$('downloadBtn').onclick = ()=>{
+  if(!W) return;
+  stage.toBlob((blob)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='gorsel-atolyesi.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }, 'image/png');
+};
+$('resetBtn').onclick = ()=>{
+  if(!undoStack.length){ toast('Geri alınacak işlem yok'); return; }
+  const first=undoStack[0]; W=first.width; H=first.height; stage.width=W; stage.height=H; putImg(first); syncMaskSize(); undoStack=[];
+  toast('Başa döndürüldü');
+};
+$('undoBtn').onclick = ()=>{
+  if(!undoStack.length){ toast('Geri alınacak işlem yok'); return; }
+  const img=undoStack.pop(); W=img.width; H=img.height; stage.width=W; stage.height=H; putImg(img); syncMaskSize();
+  toast('Geri alındı');
+};
+$('amount').oninput=e=>$('vAmount').textContent=parseFloat(e.target.value).toFixed(2);
+$('radius').oninput=e=>$('vRadius').textContent=parseFloat(e.target.value).toFixed(1);
+$('thr').oninput=e=>$('vThr').textContent=e.target.value;
+$('binthr').oninput=e=>$('vBinthr').textContent=e.target.value;
+$('tol').oninput=e=>$('vTol').textContent=e.target.value;
+$('brush').oninput=e=>$('vBrush').textContent=e.target.value;
+$('vecColors').oninput=e=>$('vColors').textContent=e.target.value;
+$('vecDetail').oninput=e=>$('vDetail').textContent=parseFloat(e.target.value).toFixed(1);
+
+function syncLabels(){ $('vAmount').textContent=parseFloat($('amount').value).toFixed(2); $('vRadius').textContent=parseFloat($('radius').value).toFixed(1); $('vThr').textContent=$('thr').value; }
+$('sharpenApply').onclick=applySharpen;
+$('deblurApply').onclick=applyDeblur;
+$('logoMode').onclick=applyLogoMode;
+$('binarize').onclick=applyBinarize;
+$('presetSoft').onclick=()=>{ $('amount').value=0.6;$('radius').value=1.0;$('thr').value=2;syncLabels();applySharpen(); };
+$('presetNormal').onclick=()=>{ $('amount').value=1.2;$('radius').value=1.4;$('thr').value=0;syncLabels();applySharpen(); };
+$('presetStrong').onclick=()=>{ $('amount').value=2.0;$('radius').value=1.8;$('thr').value=0;syncLabels();applySharpen(); };
+
+$('bgAuto').onclick=bgAuto;
+$('bgColor').onclick=()=>{ const hex=$('pickColor').value; const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  const n=removeColor(r,g,b,parseFloat($('tol').value)); toast(n?`${n.toLocaleString('tr-TR')} piksel silindi`:'Eşleşen piksel yok'); };
+$('wandBtn').onclick=()=>{ setBrush(false); toast('Sihirli değnek aktif: resme tıkla'); };
+
+$('brushBtn').onclick=()=>setBrush(!brushMode);
+$('maskClear').onclick=()=>{ mctx.clearRect(0,0,W,H); toast('Maske temizlendi'); };
+$('maskInvert').onclick=maskInvert;
+$('eraseMaskedBtn').onclick=eraseMasked;
+$('inpaintBtn').onclick=inpaintMasked;
+$('fillAllTr').onclick=fillAllTransparent;
+$('smoothBtn').onclick=applySmooth;
+$('upscaleBtn').onclick=upscale;
+$('vecBtn').onclick=vectorize;
+$('svgDownload').onclick=()=>{ if(!lastSVG){ toast('Önce vektöre çevir'); return; }
+  const blob=new Blob([lastSVG],{type:'image/svg+xml'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='vektor.svg'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); };
+
+/* AI butonları */
+$('aiBgBtn').onclick=aiRemoveBackground;
+$('aiFillBtn').onclick=()=>aiInpaint(false);
+$('aiFillAllBtn').onclick=()=>aiInpaint(true);
+$('aiUpscaleBtn').onclick=aiUpscale;
+
+setBrush(false);
+</script>
+</body>
+</html>

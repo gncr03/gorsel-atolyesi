@@ -1,0 +1,15 @@
+# Ağır model dosyaları (GitHub 100MB sınırını aşar) — ilk kullanımda otomatik iner
+/models/
+*.onnx
+*.part
+*.part-*
+
+# Sunucu önbelleği
+/.cache/
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE iç paylaşım paketleri
+/.trae-html-share-packages/

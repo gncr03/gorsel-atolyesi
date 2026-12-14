@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Görsel Atölyesi — Kontrol Paneli</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
+    --txt:#e6edf3; --muted:#8b98a8; --acc:#4c8dff; --acc2:#3fb950;
+    --warn:#f0883e; --danger:#f85149; --ai:#a371f7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 50% -100px,#1b2333,transparent),var(--bg);
+    color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;line-height:1.5;min-height:100%;
+  }
+  .page{max-width:940px;margin:0 auto;padding:34px 20px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .logo{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(140deg,#8b5cf6,#4c8dff);box-shadow:0 8px 24px rgba(99,102,241,.35)}
+  h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0 26px 56px}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.sub{margin-left:0}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 14px}
+  .maincard{background:linear-gradient(180deg,#1a2230,#141a23)}
+  .big{display:block;width:100%;text-align:center;font-size:16px;font-weight:700;padding:16px;
+    border-radius:12px;border:1px solid #3a78e6;color:#fff;cursor:pointer;
+    background:linear-gradient(180deg,#4c8dff,#3a78e6);transition:.15s;margin-bottom:12px}
+  .big:hover{filter:brightness(1.08)}
+  .big:active{transform:translateY(1px)}
+  .big .u{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:3px}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  button.sm{background:#222b36;color:var(--txt);border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;font-size:12.5px;cursor:pointer;font-weight:600;transition:.15s}
+  button.sm:hover{background:#2b3644;border-color:#3b4655}
+  button.sm.warn{color:#ffd7b0;border-color:#5a3a1e}
+  button.sm.warn:hover{background:#3a2a1a}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .stat .v{font-size:15px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .stat .v.ok{color:var(--acc2)} .stat .v.no{color:var(--danger)} .stat .v.ai{color:var(--ai)}
+  .files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;max-height:280px;overflow:auto}
+  .files li{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .files li .nm{color:var(--txt);flex:1}
+  .files li .sz{font-variant-numeric:tabular-nums;font-size:11.5px}
+  .pill{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap}
+  .pill.on{background:#12331f;color:#3fb950;border:1px solid #1f5a34}
+  .pill.off{background:#2a1414;color:#f85149;border:1px solid #5a1f1f}
+  .bar{height:8px;background:#0d1219;border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:12px 0 8px}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ai));transition:width .2s}
+  .log{font-size:11.5px;color:var(--muted);min-height:18px}
+  .hint{color:var(--muted);font-size:12px;line-height:1.6;margin-top:6px}
+  .note{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--ai);
+    border-radius:8px;padding:11px 13px;color:var(--muted);font-size:12.5px;margin-top:16px}
+  .note b{color:var(--txt)}
+  a{color:var(--acc)}
+  code{background:#0d1219;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="logo">🎛️</div>
+    <div>
+      <h1>Görsel Atölyesi — Kontrol Paneli</h1>
+    </div>
+  </header>
+  <div class="sub">Üretken YZ: netleştir · tamamla · arka plan sil · kaliteyi artır · vektöre çevir</div>
+
+  <div class="grid">
+    <!-- SOL: başlat -->
+    <div class="card maincard">
+      <h2>Başlat</h2>
+      <a class="big" href="/index.html" target="_self" style="text-decoration:none">
+        🚀 Uygulamayı Aç
+        <span class="u">Görsel Atölyesi'ni bu sekmede başlatır</span>
+      </a>
+      <div class="acts">
+        <button class="sm" id="warmBtn">⬇ AI modellerini önceden indir</button>
+        <button class="sm warn" id="clearBtn">🧹 Önbelleği temizle</button>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="log" id="log">Hazır. AI modellerini önceden indirerek ilk kullanımı hızlandırabilirsin.</div>
+      <div class="hint">Model indirme <b>yalnızca bir kez</b> yapılır; sunucu diske, tarayıcı HTTP önbelleğine kaydeder. Sonrası çevrimdışı çalışır.</div>
+
+      <div class="note">
+        <b>İpucu:</b> En iyi deneyim için güncel <b>Chrome / Edge</b> kullan (WebGPU ile hızlı). WebGPU yoksa otomatik olarak WebAssembly'ye (CPU) geçer — yavaş ama çalışır.
+      </div>
+    </div>
+
+    <!-- SAĞ: durum -->
+    <div class="card">
+      <h2>Durum</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Sunucu</div><div class="v ok" id="stServer">…</div></div>
+        <div class="stat"><div class="k">AI hızlandırma</div><div class="v ai" id="stDev">…</div></div>
+        <div class="stat"><div class="k">LaMa tamamlama modeli</div><div class="v" id="stLama">…</div></div>
+        <div class="stat"><div class="k">Önbellek boyutu</div><div class="v" id="stCache">…</div></div>
+      </div>
+      <h2 style="margin-top:20px">Model dosyaları</h2>
+      <ul class="files" id="fileList"></ul>
+      <button class="sm" id="refreshBtn" style="width:100%;margin-top:12px">⟳ Durumu yenile</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id)=>document.getElementById(id);
+function fmt(b){
+  if(!b) return '0 B';
+  const u=['B','KB','MB','GB']; let i=0, n=b;
+  while(n>=1024 && i<u.length-1){ n/=1024; i++; }
+  return n.toFixed(n>=10||i===0?0:1)+' '+u[i];
+}
+
+/* İndirilecek (önbelleğe alınacak) model/kütüphane dosyaları */
+const WARM = [
+  ['Transformers.js kütüphanesi', '/cdn/npm/@huggingface/transformers@3.7.5/dist/transformers.min.js'],
+  ['onnxruntime — wasm çalışma zamanı', '/cdn/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/ort-wasm-simd-threaded.jsep.wasm'],
+  ['onnxruntime — jsep modülü', '/cdn/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/ort-wasm-simd-threaded.jsep.mjs'],
+  ['onnxruntime — WebGPU modülü', '/cdn/npm/onnxruntime-web@1.22.0/dist/ort.webgpu.min.mjs'],
+  ['onnxruntime — WebGPU wasm', '/cdn/npm/onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.jsep.wasm'],
+  ['Arka plan modeli — RMBG-1.4', '/hf/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx'],
+  ['RMBG ayar dosyası', '/hf/briaai/RMBG-1.4/resolve/main/config.json'],
+  ['Büyütme modeli — Swin2SR', '/hf/Xenova/swin2SR-classical-sr-x2-64/resolve/main/onnx/model_quantized.onnx'],
+  ['Swin2SR ayar dosyası', '/hf/Xenova/swin2SR-classical-sr-x2-64/resolve/main/config.json'],
+];
+
+async function loadStatus(){
+  try{
+    const r = await fetch('/api/status', {cache:'no-store'});
+    const s = await r.json();
+    $('stServer').textContent = 'Çevrimiçi';
+    $('stServer').className = 'v ok';
+    $('stCache').textContent = fmt(s.cacheBytes||0);
+    const lama = s.lama||{};
+    if(lama.present){
+      $('stLama').textContent = 'Hazır ('+fmt(lama.size)+')';
+      $('stLama').className = 'v ok';
+    } else {
+      $('stLama').textContent = 'Yok';
+      $('stLama').className = 'v no';
+    }
+    // cihaz (tarayıcı tarafı)
+    let dev = 'WebAssembly (CPU)';
+    if(navigator.gpu){ try{ const a = await navigator.gpu.requestAdapter(); if(a) dev='WebGPU (hızlı)'; }catch(e){} }
+    $('stDev').textContent = dev;
+
+    // dosya listesi
+    const files = s.files || {};
+    const ul = $('fileList'); ul.innerHTML='';
+    for(const [name,url] of WARM){
+      const size = files[url] || 0;
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="nm">'+name+'</span>' +
+        (size? '<span class="pill on">önbellekte '+fmt(size)+'</span>'
+            : '<span class="pill off">indirilmedi</span>');
+      ul.appendChild(li);
+    }
+  }catch(e){
+    $('stServer').textContent = 'Kapalı';
+    $('stServer').className = 'v no';
+    $('log').textContent = 'Sunucuya ulaşılamadı: '+e.message;
+  }
+}
+
+async function warmAll(){
+  $('warmBtn').disabled = true; $('clearBtn').disabled = true;
+  let done = 0;
+  for(let i=0;i<WARM.length;i++){
+    const [name,url]=WARM[i];
+    $('log').textContent = `(${i+1}/${WARM.length}) İndiriliyor: ${name} …`;
+    try{
+      const r = await fetch(url, {cache:'no-store'});
+      if(!r.ok){ throw new Error('HTTP '+r.status); }
+      const total = parseInt(r.headers.get('Content-Length')||'0',10);
+      if(r.body && r.body.getReader){
+        const reader = r.body.getReader(); let got = 0;
+        while(true){
+          const {done:d, value} = await reader.read();
+          if(d) break;
+          got += value.length;
+          const frac = (i + (total? got/total : 0)) / WARM.length;
+          $('bar').style.width = Math.round(frac*100)+'%';
+          if(total) $('log').textContent = `(${i+1}/${WARM.length}) ${name} — ${fmt(got)} / ${fmt(total)}`;
+        }
+      }
+    }catch(e){
+      $('log').textContent = `⚠ ${name} indirilemedi: ${e.message}`;
+      // devam et
+    }
+    done = i+1;
+    $('bar').style.width = Math.round((done/WARM.length)*100)+'%';
+  }
+  $('log').textContent = '✓ Tüm AI modelleri önbelleğe alındı. Artık uygulama çevrimdışı çalışabilir.';
+  $('warmBtn').disabled = false; $('clearBtn').disabled = false;
+  loadStatus();
+}
+
+async function clearCache(){
+  if(!confirm('Önbellekteki tüm model dosyaları silinsin mi? Bir sonraki kullanımda yeniden indirilir.')) return;
+  $('clearBtn').disabled = true;
+  try{
+    const r = await fetch('/api/clear', {method:'POST'});
+    const j = await r.json();
+    $('log').textContent = j.ok ? 'Önbellek temizlendi.' : ('Hata: '+(j.error||''));
+  }catch(e){ $('log').textContent = 'Hata: '+e.message; }
+  $('clearBtn').disabled = false;
+  loadStatus();
+}
+
+$('warmBtn').onclick = warmAll;
+$('clearBtn').onclick = clearCache;
+$('refreshBtn').onclick = loadStatus;
+loadStatus();
+</script>
+</body>
+</html>
